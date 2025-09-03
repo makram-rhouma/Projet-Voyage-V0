@@ -1,0 +1,106 @@
+services:
+  discovery:
+    build: ../discovery
+    container_name: discovery
+    ports:
+      - "8761:8761"
+
+  gateway:
+    build: ../gateway
+    container_name: gateway
+    environment:
+      - SECURITY_JWT_SECRET=change-me-please-change-me-please-change-me
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery:8761/eureka
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.prod
+    container_name: va_frontend_gateway
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway
+
+  auth-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: va_user
+      POSTGRES_PASSWORD: va_pass
+      POSTGRES_DB: auth_db
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+
+  trip-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: va_user
+      POSTGRES_PASSWORD: va_pass
+      POSTGRES_DB: trip_db
+    volumes:
+      - trip_db_data:/var/lib/postgresql/data
+
+  forum-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: va_user
+      POSTGRES_PASSWORD: va_pass
+      POSTGRES_DB: forum_db
+    volumes:
+      - forum_db_data:/var/lib/postgresql/data
+
+  auth-service:
+    build: ../auth-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: va_user
+      SPRING_DATASOURCE_PASSWORD: va_pass
+      SECURITY_JWT_SECRET: change-me-please-change-me-please-change-me
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery:8761/eureka
+    depends_on:
+      - auth-db
+      - discovery
+
+  trip-service:
+    build: ../trip-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://trip-db:5432/trip_db
+      SPRING_DATASOURCE_USERNAME: va_user
+      SPRING_DATASOURCE_PASSWORD: va_pass
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery:8761/eureka
+    depends_on:
+      - trip-db
+      - discovery
+
+  forum-service:
+    build: ../forum-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://forum-db:5432/forum_db
+      SPRING_DATASOURCE_USERNAME: va_user
+      SPRING_DATASOURCE_PASSWORD: va_pass
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery:8761/eureka
+    depends_on:
+      - forum-db
+      - discovery
+
+  dashboard-service:
+    build: ../dashboard-service
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery:8761/eureka
+    depends_on:
+      - discovery
+
+  ai:
+    build:
+      context: ../ai
+      dockerfile: Dockerfile
+    container_name: ia
+
+volumes:
+  auth_db_data: {}
+  trip_db_data: {}
+  forum_db_data: {}

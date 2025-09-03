@@ -1,0 +1,28 @@
+server:
+  port: 8081
+  forward-headers-strategy: framework
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${SPRING_DATASOURCE_USERNAME:va_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:va_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+jwt:
+  secret: ${SECURITY_JWT_SECRET:change-me-please-change-me-please-change-me}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth2-redirect-url: /swagger/auth/swagger-ui/oauth2-redirect.html
+  api-docs:
+    path: /v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery:8761/eureka

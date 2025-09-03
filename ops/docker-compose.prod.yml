@@ -1,0 +1,58 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: va_user
+      POSTGRES_PASSWORD: va_pass
+      POSTGRES_DB: voyages_affaires
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U va_user -d voyages_affaires"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai:
+    build:
+      context: ../ai
+      dockerfile: Dockerfile
+    env_file:
+      - ../ai/.env.example
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voyages_affaires
+      SPRING_DATASOURCE_USERNAME: va_user
+      SPRING_DATASOURCE_PASSWORD: va_pass
+      IA_BASE_URL: http://ai:8000
+      SPRING_PROFILES_ACTIVE: prod
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data: {}

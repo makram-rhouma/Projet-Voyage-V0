@@ -1,0 +1,25 @@
+server:
+  port: 8083
+  forward-headers-strategy: framework
+spring:
+  application:
+    name: forum-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/forum_db}
+    username: ${SPRING_DATASOURCE_USERNAME:va_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:va_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth2-redirect-url: /swagger/forum/swagger-ui/oauth2-redirect.html
+  api-docs:
+    path: /v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery:8761/eureka

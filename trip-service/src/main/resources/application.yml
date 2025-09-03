@@ -1,0 +1,25 @@
+server:
+  port: 8082
+  forward-headers-strategy: framework
+spring:
+  application:
+    name: trip-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/trip_db}
+    username: ${SPRING_DATASOURCE_USERNAME:va_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:va_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth2-redirect-url: /swagger/trips/swagger-ui/oauth2-redirect.html
+  api-docs:
+    path: /v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery:8761/eureka

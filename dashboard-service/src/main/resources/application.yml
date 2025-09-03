@@ -1,0 +1,18 @@
+server:
+  port: 8084
+  forward-headers-strategy: framework
+spring:
+  application:
+    name: dashboard-service
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth2-redirect-url: /swagger/dashboard/swagger-ui/oauth2-redirect.html
+  api-docs:
+    path: /v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery:8761/eureka

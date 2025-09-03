@@ -1,0 +1,12 @@
+# Frontend production image: build and serve with Nginx
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci || npm i
+COPY . .
+RUN npm run build -- --configuration production --base-href=/
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist/voyages-affaires-web /usr/share/nginx/html
+COPY ./ops/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

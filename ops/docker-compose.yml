@@ -1,0 +1,80 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: va_postgres
+    environment:
+      POSTGRES_USER: va_user
+      POSTGRES_PASSWORD: va_pass
+      POSTGRES_DB: voyages_affaires
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U va_user -d voyages_affaires"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: va_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+
+  ai:
+    build:
+      context: ../ai
+      dockerfile: Dockerfile
+    container_name: va_ai
+    env_file:
+      - ../ai/.env.example
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: va_backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voyages_affaires
+      SPRING_DATASOURCE_USERNAME: va_user
+      SPRING_DATASOURCE_PASSWORD: va_pass
+      IA_BASE_URL: http://ai:8000
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_CORS_ALLOWED_ORIGINS: http://localhost:4200
+      SECURITY_JWT_SECRET: change-me-please-change-me-please-change-me
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: va_frontend
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend
+
+volumes:
+  db_data: {}

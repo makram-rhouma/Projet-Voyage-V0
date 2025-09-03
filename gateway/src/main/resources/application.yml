@@ -1,0 +1,109 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      forwarded:
+        enabled: true
+      default-filters:
+        - RemoveRequestHeader=Cookie
+      routes:
+        - id: auth
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=1
+        - id: trips
+          uri: lb://trip-service
+          predicates:
+            - Path=/api/trips/**
+          filters:
+            - StripPrefix=1
+        - id: forum
+          uri: lb://forum-service
+          predicates:
+            - Path=/api/forum/**
+          filters:
+            - StripPrefix=1
+        - id: dashboard
+          uri: lb://dashboard-service
+          predicates:
+            - Path=/api/dashboard/**
+          filters:
+            - StripPrefix=1
+
+        # Simplified Swagger per microservice (one route each)
+        - id: swagger-auth
+          uri: lb://auth-service
+          predicates:
+            - Path=/swagger/auth/**
+          filters:
+            - RewritePath=/swagger/auth/(?<segment>.*), /${segment}
+            - AddRequestHeader=X-Forwarded-Prefix, /swagger/auth
+
+        - id: swagger-trips
+          uri: lb://trip-service
+          predicates:
+            - Path=/swagger/trips/**
+          filters:
+            - RewritePath=/swagger/trips/(?<segment>.*), /${segment}
+            - AddRequestHeader=X-Forwarded-Prefix, /swagger/trips
+
+        - id: swagger-forum
+          uri: lb://forum-service
+          predicates:
+            - Path=/swagger/forum/**
+          filters:
+            - RewritePath=/swagger/forum/(?<segment>.*), /${segment}
+            - AddRequestHeader=X-Forwarded-Prefix, /swagger/forum
+
+        - id: swagger-dashboard
+          uri: lb://dashboard-service
+          predicates:
+            - Path=/swagger/dashboard/**
+          filters:
+            - RewritePath=/swagger/dashboard/(?<segment>.*), /${segment}
+            - AddRequestHeader=X-Forwarded-Prefix, /swagger/dashboard
+
+        - id: ia-direct
+          uri: http://ia:8000
+          predicates:
+            - Path=/api/ia/**
+          filters:
+            - RewritePath=/api/ia/(?<segment>.*), /ia/${segment}
+
+        # AI service Swagger/Docs (FastAPI default docs at /docs and /openapi.json)
+        - id: ia-docs
+          uri: http://ia:8000
+          predicates:
+            - Path=/swagger/ia/**
+          filters:
+            - RewritePath=/swagger/ia/(?<segment>.*), /${segment}
+            - AddRequestParameter=url, /swagger/ia/openapi.json
+
+        # Convenience route so Swagger UI at /swagger/ia/docs can find /openapi.json
+        - id: ia-openapi-root
+          uri: http://ia:8000
+          predicates:
+            - Path=/openapi.json
+          filters:
+            - RewritePath=/openapi.json, /openapi.json
+    discovery:
+      enabled: true
+      locator:
+        enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${SECURITY_JWT_SECRET:change-me-please-change-me-please-change-me}
